@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" id="metaThemeColor" />
+  <title>QuickBill Pro — Billing, Analytics & CRM</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.9.1/fonts/remixicon.css" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <!-- TOP APP HEADER -->
+  <header class="app-header">
+    <div class="header-brand">
+      <img id="headerLogo" src="" alt="Logo" class="header-logo hidden" />
+      <div id="headerLogoPlaceholder" class="header-logo-icon">
+        <i class="ri-bill-line"></i>
+      </div>
+      <div>
+        <h1 id="headerShopName">QuickBill Pro</h1>
+        <p id="headerTagline">Billing • Data Analytics • CRM</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btnDarkMode" title="Toggle Dark Mode">
+        <i class="ri-moon-line"></i>
+      </button>
+      <button class="icon-btn" id="btnOpenShopSetup" title="Shop Setup">
+        <i class="ri-store-2-line"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="app-main">
+
+    <!-- ==================== TAB 1: ANALYTICS & HOME ==================== -->
+    <section id="tab-analytics" class="tab-view active">
+      <div class="action-banner">
+        <button class="btn btn-primary flex-1" onclick="switchTab('tab-billing')">
+          <i class="ri-add-circle-line"></i> New Bill
+        </button>
+        <button class="btn btn-outline flex-1" id="btnExportCsv">
+          <i class="ri-file-excel-2-line"></i> Export CSV
+        </button>
+      </div>
+
+      <div id="emptyDemoBanner" class="card demo-banner hidden">
+        <div>
+          <h3>No Bills Yet!</h3>
+          <p>Test charts & CRM instantly using sample shop data, or create your first bill.</p>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btnQuickLoadDemo">
+          <i class="ri-magic-line"></i> Load Demo Data
+        </button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label"><i class="ri-money-rupee-circle-line"></i> Total Revenue</span>
+          <h2 id="kpiRevenue">₹0</h2>
+          <small id="kpiBillCount">0 Bills</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label"><i class="ri-calendar-check-line"></i> Today's Sales</span>
+          <h2 id="kpiToday">₹0</h2>
+          <small id="kpiGstTotal">GST: ₹0</small>
+        </div>
+        <div class="kpi-card warn">
+          <span class="kpi-label"><i class="ri-time-line"></i> Pending Dues</span>
+          <h2 id="kpiPending">₹0</h2>
+          <small id="kpiPendingCount">0 Pending</small>
+        </div>
+        <div class="kpi-card success">
+          <span class="kpi-label"><i class="ri-line-chart-line"></i> Avg Order (AOV)</span>
+          <h2 id="kpiAov">₹0</h2>
+          <small id="kpiCollectionRate">Collection: 0%</small>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="ri-bar-chart-grouped-line"></i> 7-Day Sales Trend</h3>
+          <span class="badge badge-blue">Analytics</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="chartSalesTrend"></canvas>
+        </div>
+      </div>
+
+      <div class="two-col-charts">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-pie-chart-2-line"></i> Payment Modes</h3>
+          </div>
+          <div class="chart-box-sm">
+            <canvas id="chartPaymentSplit"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-trophy-line"></i> Top Products</h3>
+          </div>
+          <div class="chart-box-sm">
+            <canvas id="chartTopProducts"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="ri-user-star-line"></i> Customer Insights</h3>
+        </div>
+        <div id="insightBox" class="insight-box">
+          <p class="muted">Create bills to view repeat customers & top buyer insights.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="ri-history-line"></i> Recent Bills</h3>
+          <button class="link-btn" onclick="switchTab('tab-settings')">View All</button>
+        </div>
+        <div id="recentBillsList" class="list-stack"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: NEW BILL / QUOTATION ==================== -->
+    <section id="tab-billing" class="tab-view">
+      <div class="segmented-control" id="docTypeSegment">
+        <button type="button" class="seg-btn active" data-type="TAX INVOICE">Tax Invoice</button>
+        <button type="button" class="seg-btn" data-type="QUOTATION">Quotation</button>
+        <button type="button" class="seg-btn" data-type="RECEIPT">Receipt</button>
+      </div>
+
+      <div class="card">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Bill No.</label>
+            <input type="text" id="billNumber" placeholder="QB-001" />
+          </div>
+          <div class="form-group">
+            <label>Bill Date</label>
+            <input type="date" id="billDate" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="ri-user-3-line"></i> Customer Details</h3>
+        </div>
+        <div class="form-group">
+          <label>Customer / Business Name *</label>
+          <input type="text" id="custName" placeholder="e.g., Arjun Kumar / ABC Traders" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Phone / WhatsApp</label>
+            <input type="tel" id="custPhone" placeholder="10-digit number" />
+          </div>
+          <div class="form-group">
+            <label>Email (Optional)</label>
+            <input type="email" id="custEmail" placeholder="client@email.com" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="ri-shopping-bag-3-line"></i> Items & Services</h3>
+          <button type="button" class="btn btn-sm btn-outline" id="btnAddItemRow">
+            <i class="ri-add-line"></i> Add Row
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label>Quick Add from Saved Catalog</label>
+          <select id="quickProductSelect">
+            <option value="">-- Tap to pick saved product --</option>
+          </select>
+        </div>
+
+        <div id="billItemsContainer" class="items-stack"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="ri-percent-line"></i> Tax, Discount & Payment</h3>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Discount</label>
+            <div class="input-group">
+              <input type="number" id="billDiscount" value="0" min="0" />
+              <select id="billDiscountType">
+                <option value="flat">₹</option>
+                <option value="percent">%</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>GST Rate</label>
+            <select id="billGstRate">
+              <option value="0">0% (No GST)</option>
+              <option value="5">5% (2.5%+2.5%)</option>
+              <option value="12">12% (6%+6%)</option>
+              <option value="18">18% (9%+9%)</option>
+              <option value="28">28% (14%+14%)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Payment Status</label>
+            <select id="billPaymentStatus">
+              <option value="Paid - UPI">Paid (UPI)</option>
+              <option value="Paid - Cash">Paid (Cash)</option>
+              <option value="Pending">Pending (Credit / Udhaar)</option>
+              <option value="Partial">Partial Payment</option>
+            </select>
+          </div>
+          <div class="form-group hidden" id="partialPaidGroup">
+            <label>Paid Amount (₹)</label>
+            <input type="number" id="billPaidAmount" value="0" min="0" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Notes / Terms</label>
+          <input type="text" id="billNotes" value="Thank you for your business!" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="ri-pen-nib-line"></i> Authorized Signature</h3>
+          <button type="button" class="link-btn" id="btnClearSig">Clear</button>
+        </div>
+        <canvas id="sigCanvas" width="320" height="110" class="sig-canvas"></canvas>
+        <p class="hint-text">Sign with your finger above (prints directly on PDF)</p>
+      </div>
+
+      <div class="card summary-card">
+        <div class="summary-line"><span>Subtotal</span><span id="liveSubtotal">₹0.00</span></div>
+        <div class="summary-line"><span>Discount</span><span id="liveDiscount">-₹0.00</span></div>
+        <div class="summary-line"><span>GST (CGST + SGST)</span><span id="liveGst">₹0.00</span></div>
+        <div class="summary-total">
+          <span>Grand Total</span>
+          <span id="liveGrandTotal">₹0.00</span>
+        </div>
+        <p id="liveAmountWords" class="amount-words">Zero Rupees Only</p>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-outline flex-1" id="btnSaveOnly">
+            <i class="ri-save-line"></i> Save Bill
+          </button>
+          <button type="button" class="btn btn-primary flex-1" id="btnPreviewBill">
+            <i class="ri-file-pdf-2-line"></i> Preview & PDF
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: VOICE & NON-VOICE CRM ==================== -->
+    <section id="tab-crm" class="tab-view">
+      <div class="crm-stats">
+        <div class="crm-pill warn">
+          <i class="ri-customer-service-2-line"></i>
+          <span><strong id="crmPendingCount">0</strong> Follow-ups Pending</span>
+        </div>
+        <div class="crm-pill blue">
+          <i class="ri-phone-line"></i>
+          <span><strong id="crmCallsCount">0</strong> Calls Logged</span>
+        </div>
+      </div>
+
+      <div class="filter-pills" id="crmFilterPills">
+        <button class="pill active" data-filter="pending">Pending Dues</button>
+        <button class="pill" data-filter="quotes">Open Quotations</button>
+        <button class="pill" data-filter="all">All Customers</button>
+      </div>
+
+      <div id="crmList" class="list-stack"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="ri-chat-smile-3-line"></i> Non-Voice Message Templates</h3>
+        </div>
+        <p class="hint-text mb-8">Tap "Chat" or "Email" on any customer above to auto-fill these scripts, or preview below:</p>
+        <select id="quickTemplatePreviewSelect">
+          <option value="reminder">Polite Payment Reminder</option>
+          <option value="quotation">Quotation Follow-Up</option>
+          <option value="thankyou">Thank You & Feedback</option>
+        </select>
+        <textarea id="quickTemplateText" rows="4" class="mt-8" readonly></textarea>
+        <button class="btn btn-outline btn-sm mt-8" id="btnCopyQuickTemplate">
+          <i class="ri-file-copy-line"></i> Copy Template
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PRODUCTS CATALOG ==================== -->
+    <section id="tab-products" class="tab-view">
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="ri-price-tag-3-line"></i> Add Product / Service</h3>
+        </div>
+        <div class="form-group">
+          <label>Item / Service Name *</label>
+          <input type="text" id="prodName" placeholder="e.g., Logo Design / Cotton Shirt" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Price (₹) *</label>
+            <input type="number" id="prodPrice" placeholder="500" min="0" />
+          </div>
+          <div class="form-group">
+            <label>Unit</label>
+            <select id="prodUnit">
+              <option value="pcs">pcs</option>
+              <option value="service">service</option>
+              <option value="kg">kg</option>
+              <option value="hr">hour</option>
+              <option value="box">box</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" id="btnSaveProduct">
+          <i class="ri-add-line"></i> Save to Catalog
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="ri-list-check"></i> Saved Catalog</h3>
+        </div>
+        <input type="text" id="searchProductInput" placeholder="Search saved items..." class="mb-8" />
+        <div id="productsList" class="list-stack"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: HISTORY & SHOP SETTINGS ==================== -->
+    <section id="tab-settings" class="tab-view">
+      <div class="segmented-control" id="settingsSubSwitch">
+        <button type="button" class="seg-btn active" data-sub="history">Bills History</button>
+        <button type="button" class="seg-btn" data-sub="shop">Shop Profile & Backup</button>
+      </div>
+
+      <div id="subtab-history">
+        <div class="card">
+          <input type="text" id="searchHistoryInput" placeholder="Search by customer or bill no..." />
+          <div class="filter-pills mt-8" id="historyFilterPills">
+            <button class="pill active" data-filter="all">All</button>
+            <button class="pill" data-filter="paid">Paid</button>
+            <button class="pill" data-filter="pending">Pending</button>
+            <button class="pill" data-filter="quote">Quotations</button>
+          </div>
+        </div>
+        <div id="historyList" class="list-stack"></div>
+      </div>
+
+      <div id="subtab-shop" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-store-3-line"></i> Your Shop Details</h3>
+          </div>
+          <div class="logo-upload-row">
+            <img id="shopLogoPreview" src="" alt="Shop Logo" class="logo-preview hidden" />
+            <div class="flex-1">
+              <label>Shop Logo (Optional)</label>
+              <input type="file" id="shopLogoInput" accept="image/*" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Shop / Business Name *</label>
+            <input type="text" id="shopName" placeholder="e.g., Sri Murugan Textiles" />
+          </div>
+          <div class="form-group">
+            <label>Tagline / Category</label>
+            <input type="text" id="shopTagline" placeholder="e.g., Quality Clothing & Accessories" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Phone Number</label>
+              <input type="tel" id="shopPhone" placeholder="9876543210" />
+            </div>
+            <div class="form-group">
+              <label>Invoice Prefix</label>
+              <input type="text" id="shopPrefix" placeholder="QB" value="QB" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Shop Address</label>
+            <input type="text" id="shopAddress" placeholder="No. 12, Main Road, Chennai" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>GSTIN (Optional)</label>
+              <input type="text" id="shopGstin" placeholder="33AAAAA0000A1Z5" />
+            </div>
+            <div class="form-group">
+              <label>UPI ID (For Auto QR)</label>
+              <input type="text" id="shopUpiId" placeholder="yourname@okaxis" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Brand Theme Color</label>
+            <div class="color-swatches" id="themeSwatches">
+              <button type="button" class="swatch active" data-color="#2563eb" style="background:#2563eb"></button>
+              <button type="button" class="swatch" data-color="#059669" style="background:#059669"></button>
+              <button type="button" class="swatch" data-color="#7c3aed" style="background:#7c3aed"></button>
+              <button type="button" class="swatch" data-color="#0f172a" style="background:#0f172a"></button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-full" id="btnSaveShop">
+            <i class="ri-check-double-line"></i> Save Shop Profile
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-database-2-line"></i> Data Backup & Demo</h3>
+          </div>
+          <div class="btn-col">
+            <button class="btn btn-outline" id="btnExportJson">
+              <i class="ri-download-cloud-2-line"></i> Export Full Backup (.json)
+            </button>
+            <label class="btn btn-outline file-btn">
+              <i class="ri-upload-cloud-2-line"></i> Restore Backup (.json)
+              <input type="file" id="importJsonInput" accept=".json" hidden />
+            </label>
+            <button class="btn btn-outline" id="btnLoadDemo">
+              <i class="ri-magic-line"></i> Load Sample Demo Data
+            </button>
+            <button class="btn btn-danger" id="btnResetData">
+              <i class="ri-delete-bin-line"></i> Reset All Data
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-target="tab-analytics">
+      <i class="ri-pie-chart-line"></i>
+      <span>Analytics</span>
+    </button>
+    <button class="nav-item" data-target="tab-billing">
+      <i class="ri-file-add-line"></i>
+      <span>New Bill</span>
+    </button>
+    <button class="nav-item" data-target="tab-crm">
+      <i class="ri-customer-service-2-line"></i>
+      <span>CRM</span>
+    </button>
+    <button class="nav-item" data-target="tab-products">
+      <i class="ri-price-tag-3-line"></i>
+      <span>Items</span>
+    </button>
+    <button class="nav-item" data-target="tab-settings">
+      <i class="ri-history-line"></i>
+      <span>History</span>
+    </button>
+  </nav>
+
+  <!-- MODAL 1: INVOICE PREVIEW & PDF -->
+  <div id="modalPreview" class="modal hidden">
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h3>Invoice Preview</h3>
+        <button class="icon-btn" onclick="closeModal('modalPreview')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="preview-scroll">
+        <div id="invoicePrintableArea" class="invoice-sheet"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline flex-1" id="btnShareWhatsapp">
+          <i class="ri-whatsapp-line"></i> WhatsApp
+        </button>
+        <button class="btn btn-primary flex-1" id="btnDownloadPdf">
+          <i class="ri-download-2-line"></i> Download PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: CALL OUTCOME LOGGER -->
+  <div id="modalCallLog" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="ri-phone-line"></i> Log Voice Call Outcome</h3>
+        <button class="icon-btn" onclick="closeModal('modalCallLog')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <p id="callLogCustomerTitle" class="bold mb-8"></p>
+        <div class="form-group">
+          <label>Call Status / Outcome</label>
+          <select id="callOutcomeSelect">
+            <option value="Promised to Pay">Promised to Pay</option>
+            <option value="No Answer / Busy">No Answer / Busy</option>
+            <option value="Callback Requested">Callback Requested</option>
+            <option value="Query / Dispute">Query / Dispute</option>
+            <option value="Confirmed Order">Confirmed Order</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Follow-Up Date</label>
+          <input type="date" id="callFollowupDate" />
+        </div>
+        <div class="form-group">
+          <label>Call Notes</label>
+          <textarea id="callNotesInput" rows="3" placeholder="e.g., Customer asked to call Friday evening"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-full" id="btnSaveCallLog">Save Call Log</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: NON-VOICE TEMPLATE MODAL -->
+  <div id="modalTemplate" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="ri-chat-3-line"></i> Customer Message</h3>
+        <button class="icon-btn" onclick="closeModal('modalTemplate')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Choose Scenario</label>
+          <select id="modalTemplateType">
+            <option value="reminder">Payment Reminder</option>
+            <option value="quotation">Quotation Follow-up</option>
+            <option value="thankyou">Thank You & Feedback</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Message Preview (Editable)</label>
+          <textarea id="modalTemplateMessage" rows="5"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="btnCopyModalMsg"><i class="ri-file-copy-line"></i> Copy</button>
+        <button class="btn btn-outline" id="btnSendEmailMsg"><i class="ri-mail-send-line"></i> Email</button>
+        <button class="btn btn-primary flex-1" id="btnSendWaMsg"><i class="ri-whatsapp-line"></i> WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: FIRST-TIME SHOP SETUP WIZARD -->
+  <div id="modalSetup" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="ri-sparkling-line"></i> Welcome to QuickBill Pro!</h3>
+      </div>
+      <div class="modal-body">
+        <p class="hint-text mb-8">Customize this app for your shop in 15 seconds (No login required! Stored safely on your phone):</p>
+        <div class="form-group">
+          <label>Your Shop / Freelance Name *</label>
+          <input type="text" id="setupShopName" placeholder="e.g., Star Mobiles / Arun Designs" />
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="setupShopPhone" placeholder="9876543210" />
+        </div>
+        <div class="form-group">
+          <label>Your UPI ID (For Payment QR on Bills)</label>
+          <input type="text" id="setupShopUpi" placeholder="e.g., yourname@okicici" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="btnSkipSetupDemo">Try Demo First</button>
+        <button class="btn btn-primary flex-1" id="btnFinishSetup">Start Billing</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
